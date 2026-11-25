@@ -4,16 +4,19 @@ from openpyxl import load_workbook
 from acme_exec_report.xlsx import SHEETS, write_workbook
 
 KPI_SHEETS = [
-    "Net Revenue", "Active Customers", "Avg Order Value",
-    "Retention", "Repeat Purchase", "RFM Segments",
+    "Net Revenue",
+    "Active Customers",
+    "Avg Order Value",
+    "Retention",
+    "Repeat Purchase",
+    "RFM Segments",
 ]
 
 
 def test_sheet_names_are_exact(report_data, tmp_path):
     p = write_workbook(report_data, tmp_path / "r.xlsx")
     wb = load_workbook(p)
-    assert wb.sheetnames == [
-        "Executive Summary", *KPI_SHEETS, "Data Quality", "Definitions"]
+    assert wb.sheetnames == ["Executive Summary", *KPI_SHEETS, "Data Quality", "Definitions"]
     assert wb.sheetnames == SHEETS
     for banned in ("Liability", "Float", "Network", "Earn"):
         assert not any(banned in n for n in wb.sheetnames)

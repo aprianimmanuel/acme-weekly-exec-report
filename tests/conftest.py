@@ -103,7 +103,7 @@ def build_fixture(path: Path) -> None:
     con.execute(
         """insert into kpi_dictionary values
         ('net_revenue','Net revenue','Money taken.','sum(x)','week','Finance analytics','live'),
-        ('average_order_value','Average order value','Spend per order.','a/b','week','Finance analytics','live'),
+        ('average_order_value','AOV','Spend per order.','a/b','week','Finance','live'),
         ('churn_flag','Churn flag','Gone quiet.','rule','customer','CRM analytics','deferred')"""
     )
     d = FIXTURE_DQ
@@ -120,17 +120,17 @@ def build_fixture(path: Path) -> None:
         had_thousands_separator boolean)"""
     )
     rows = (
-        [("g%d" % i, True, False, False, False) for i in range(d["D03"])]
-        + [("n%d" % i, False, True, False, False) for i in range(d["D04"])]
-        + [("m%d" % i, False, False, True, False) for i in range(d["D05_orders"])]
-        + [("t%d" % i, False, False, False, True) for i in range(d["D12"])]
-        + [("ok%d" % i, False, False, False, False) for i in range(20)]
+        [(f"g{i}", True, False, False, False) for i in range(d["D03"])]
+        + [(f"n{i}", False, True, False, False) for i in range(d["D04"])]
+        + [(f"m{i}", False, False, True, False) for i in range(d["D05_orders"])]
+        + [(f"t{i}", False, False, False, True) for i in range(d["D12"])]
+        + [(f"ok{i}", False, False, False, False) for i in range(20)]
     )
     con.executemany("insert into stg_orders values (?,?,?,?,?)", rows)
     con.execute("create table stg_points_ledger (ledger_id varchar, is_earn_without_order boolean)")
     con.executemany(
         "insert into stg_points_ledger values (?,?)",
-        [("l%d" % i, True) for i in range(d["D05_ledger"])] + [("x%d" % i, False) for i in range(9)],
+        [(f"l{i}", True) for i in range(d["D05_ledger"])] + [(f"x{i}", False) for i in range(9)],
     )
     con.execute(
         """create table stg_customers (customer_id bigint, is_duplicate_account boolean,
@@ -143,7 +143,10 @@ def build_fixture(path: Path) -> None:
         + [(300 + i, False, False, False) for i in range(5)]
     )
     con.executemany("insert into stg_customers values (?,?,?,?)", cust)
-    con.execute("create table stg_events (event_id bigint, is_ts_shift_corrected boolean, is_late_arrival boolean)")
+    con.execute(
+        "create table stg_events (event_id bigint, is_ts_shift_corrected boolean, "
+        "is_late_arrival boolean)"
+    )
     ev = (
         [(i, True, False) for i in range(d["D07_events"])]
         + [(100 + i, False, True) for i in range(d["D08"])]
@@ -158,8 +161,8 @@ def build_fixture(path: Path) -> None:
     con.execute("create table kpi_base_orders_excluded (order_id varchar, reason_code varchar)")
     con.executemany(
         "insert into kpi_base_orders_excluded values (?,?)",
-        [("a%d" % i, "D04_NONPOSITIVE_AMOUNT") for i in range(d["D04"])]
-        + [("b%d" % i, "D10_TEST_ACCOUNT") for i in range(d["D10_orders"])],
+        [(f"a{i}", "D04_NONPOSITIVE_AMOUNT") for i in range(d["D04"])]
+        + [(f"b{i}", "D10_TEST_ACCOUNT") for i in range(d["D10_orders"])],
     )
     con.execute("create table stg_redemptions (redemption_id bigint, exceeds_balance boolean)")
     con.executemany(

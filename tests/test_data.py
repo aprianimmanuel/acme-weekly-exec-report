@@ -2,9 +2,9 @@ import datetime as dt
 
 import duckdb
 import pytest
-from conftest import FIXTURE_DQ, FIXTURE_REVENUE
 
 from acme_exec_report.data import DataError, load_report_data
+from conftest import FIXTURE_DQ, FIXTURE_REVENUE
 
 
 def test_report_week_is_latest_complete_week(report_data):
@@ -31,9 +31,13 @@ def test_summary_uses_rpt_values_and_prior_week(report_data):
 
 def test_repeat_purchase_overall_and_channels(report_data):
     assert report_data.repeat_overall == 0.70
-    assert dict(zip(report_data.repeat_by_channel["signup_channel"],
-                    report_data.repeat_by_channel["repeat_purchase_rate"], strict=True)) == {
-        "email": 0.72, "organic": 0.68}
+    assert dict(
+        zip(
+            report_data.repeat_by_channel["signup_channel"],
+            report_data.repeat_by_channel["repeat_purchase_rate"],
+            strict=True,
+        )
+    ) == {"email": 0.72, "organic": 0.68}
 
 
 def test_data_quality_has_the_twelve_checks(report_data):
@@ -53,12 +57,22 @@ def test_data_quality_has_the_twelve_checks(report_data):
     assert rows["D10"] == d["D10_customers"] + d["D10_orders"]
     assert rows["D11"] == d["D11"]
     assert rows["D12"] == d["D12"]
-    assert set(dq.columns) >= {"check_id", "defect", "rows_affected", "detail", "treatment", "status"}
+    assert set(dq.columns) >= {
+        "check_id",
+        "defect",
+        "rows_affected",
+        "detail",
+        "treatment",
+        "status",
+    }
 
 
 def test_definitions_come_from_the_dictionary(report_data):
     assert list(report_data.definitions["metric_id"]) == [
-        "net_revenue", "average_order_value", "churn_flag"]
+        "net_revenue",
+        "average_order_value",
+        "churn_flag",
+    ]
 
 
 def test_database_is_opened_read_only(fixture_db):

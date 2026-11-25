@@ -48,8 +48,18 @@ def test_totals_reconcile_to_truth_through_the_d04_bridge(real):
 def test_dq_counts_match_documented_defects(real):
     rows = dict(zip(real.data_quality["check_id"], real.data_quality["rows_affected"], strict=True))
     assert rows == {
-        "D01": 723, "D02": 426, "D03": 271, "D04": 90, "D05": 389 + 452, "D06": 252,
-        "D07": 11992 + 840, "D08": 8994, "D09": 1, "D10": 210 + 753, "D11": 37, "D12": 50,
+        "D01": 723,
+        "D02": 426,
+        "D03": 271,
+        "D04": 90,
+        "D05": 389 + 452,
+        "D06": 252,
+        "D07": 11992 + 840,
+        "D08": 8994,
+        "D09": 1,
+        "D10": 210 + 753,
+        "D11": 37,
+        "D12": 50,
     }
 
 

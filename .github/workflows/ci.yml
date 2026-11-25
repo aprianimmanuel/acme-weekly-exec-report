@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # No KPI layer needed: unit tests run on a small fixture DuckDB; the integration tests skip.
+  static:
+    name: static (lint, pytest on fixtures)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies (lockfile must be current)
+        run: uv sync --locked
+
+      - name: Lint
+        run: make lint
+
+      - name: Pytest
+        run: make pytest
+
+  # Builds the KPI layer the way acme-kpi-layer's own CI does, then runs make qa here.
+  # Needs two read-only deploy keys (docs/CI.md). OFF until the repository variable
+  # ENABLE_DATA_BUILD is set to "true", so a push never fails for a missing secret.
+  data-build:
+    name: data-build (KPI layer, then make qa)
+    needs: static
+    if: >-
+      vars.ENABLE_DATA_BUILD == 'true' &&
+      github.actor != 'dependabot[bot]' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      # Read-only deploy keys, no third-party action. Each key exists as a 0600 file only
+      # while its clone runs. The host key is GitHub's published ed25519 key
+      # (https://api.github.com/meta, "ssh_keys"), so there is no trust-on-first-use scan.
+      - name: Check out the private data and KPI-layer repos
+        env:
+          DATA_KEY: ${{ secrets.ACME_DATA_DEPLOY_KEY }}
+          KPI_KEY: ${{ secrets.ACME_KPI_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$DATA_KEY" || { echo "secret ACME_DATA_DEPLOY_KEY is not set (see docs/CI.md)"; exit 1; }
+          test -n "$KPI_KEY" || { echo "secret ACME_KPI_DEPLOY_KEY is not set (see docs/CI.md)"; exit 1; }
+          umask 077
+          known="$RUNNER_TEMP/known_hosts"
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$known"
+          clone() {
+            key="$RUNNER_TEMP/deploy_key"
+            trap 'rm -f "$key"' RETURN
+            printf '%s\n' "$2" > "$key"
+            GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$known" \
+              git clone --depth 1 "git@github.com:aprianimmanuel/$1.git" "$RUNNER_TEMP/$1"
+          }
+          clone acme-rewards-data "$DATA_KEY"
+          clone acme-kpi-layer "$KPI_KEY"
+          rm -f "$known"
+
+      - name: Generate the synthetic dataset
+        working-directory: ${{ runner.temp }}/acme-rewards-data
+        run: |
+          uv sync --locked
+          make gen
+
+      - name: Build the KPI layer (dbt build into its DuckDB)
+        working-directory: ${{ runner.temp }}/acme-kpi-layer
+        env:
+          ACME_BRONZE_PATH: ${{ runner.temp }}/acme-rewards-data/out/bronze/parquet
+          ACME_TRUTH_PATH: ${{ runner.temp }}/acme-rewards-data/out/truth
+        run: |
+          make setup
+          make build
+
+      - name: Install dependencies (lockfile must be current)
+        run: uv sync --locked
+
+      # make qa = lint + pytest (integration tests now run on the real DuckDB) + dry-run.
+      # make scan is not here: its denylist is local-only.
+      - name: QA
+        env:
+          ACME_KPI_DB: ${{ runner.temp }}/acme-kpi-layer/data/acme.duckdb
+          ACME_TRUTH_PATH: ${{ runner.temp }}/acme-rewards-data/out/truth
+        run: make qa
+      # No artifacts uploaded: out/ holds the generated report and never leaves the runner.

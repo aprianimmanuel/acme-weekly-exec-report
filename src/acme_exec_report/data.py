@@ -38,44 +38,106 @@ class ReportData:
 
 # (check_id, defect, treatment, [(label, sql returning one count)], status when rows > 0)
 _DQ_SPECS = [
-    ("D01", "Duplicate order rows", "Re-sent rows dropped (quarantined); first row kept",
-     [("rows", "select count(*) from quarantine_orders")], "Handled: quarantined"),
-    ("D02", "Order items with no order", "Lines kept out of staging (quarantined)",
-     [("lines", "select count(*) from quarantine_order_items")], "Handled: quarantined"),
-    ("D03", "Guest orders (no customer)", "Kept in revenue; excluded from customer KPIs",
-     [("orders", "select count(*) from stg_orders where is_guest_order")], "Handled: flagged"),
-    ("D04", "Completed orders with zero or negative amount",
-     "Flagged; excluded from the order KPI base",
-     [("orders", "select count(*) from stg_orders where is_nonpositive_completed_amount")],
-     "Handled: excluded"),
-    ("D05", "Points earned without an order, and orders without an earn entry",
-     "Flagged on both sides, reported",
-     [("ledger entries", "select count(*) from stg_points_ledger where is_earn_without_order"),
-      ("orders", "select count(*) from stg_orders where is_missing_earn_entry")],
-     "Handled: flagged"),
-    ("D06", "Duplicate customer accounts", "Mapped to one canonical customer in KPI base",
-     [("accounts", "select count(*) from stg_customers where is_duplicate_account")],
-     "Handled: merged"),
-    ("D07", "Mixed timestamp formats, local time without offset",
-     "All formats parsed; local offset removed",
-     [("events", "select count(*) from stg_events where is_ts_shift_corrected"),
-      ("signups", "select count(*) from stg_customers where is_signup_ts_shift_corrected")],
-     "Handled: corrected"),
-    ("D08", "Late-arriving events", "Flagged with an estimated lag",
-     [("events", "select count(*) from stg_events where is_late_arrival")], "Handled: flagged"),
-    ("D09", "Gap where one device sent nothing", "Reported; there are no rows to repair",
-     [("gaps", "select count(*) from gap_report")], "Reported"),
-    ("D10", "Test accounts with orders", "Excluded from every KPI base",
-     [("customers", "select count(*) from stg_customers where is_test"),
-      ("orders", "select count(*) from kpi_base_orders_excluded "
-                 "where reason_code = 'D10_TEST_ACCOUNT'")], "Handled: excluded"),
-    ("D11", "Redemptions larger than the balance", "Flagged",
-     [("redemptions", "select count(*) from stg_redemptions where exceeds_balance")],
-     "Handled: flagged"),
-    ("D12", "Amounts exported as text with thousands separators",
-     "Parsed strictly to numbers",
-     [("orders", "select count(*) from stg_orders where had_thousands_separator")],
-     "Handled: corrected"),
+    (
+        "D01",
+        "Duplicate order rows",
+        "Re-sent rows dropped (quarantined); first row kept",
+        [("rows", "select count(*) from quarantine_orders")],
+        "Handled: quarantined",
+    ),
+    (
+        "D02",
+        "Order items with no order",
+        "Lines kept out of staging (quarantined)",
+        [("lines", "select count(*) from quarantine_order_items")],
+        "Handled: quarantined",
+    ),
+    (
+        "D03",
+        "Guest orders (no customer)",
+        "Kept in revenue; excluded from customer KPIs",
+        [("orders", "select count(*) from stg_orders where is_guest_order")],
+        "Handled: flagged",
+    ),
+    (
+        "D04",
+        "Completed orders with zero or negative amount",
+        "Flagged; excluded from the order KPI base",
+        [("orders", "select count(*) from stg_orders where is_nonpositive_completed_amount")],
+        "Handled: excluded",
+    ),
+    (
+        "D05",
+        "Points earned without an order, and orders without an earn entry",
+        "Flagged on both sides, reported",
+        [
+            (
+                "ledger entries",
+                "select count(*) from stg_points_ledger where is_earn_without_order",
+            ),
+            ("orders", "select count(*) from stg_orders where is_missing_earn_entry"),
+        ],
+        "Handled: flagged",
+    ),
+    (
+        "D06",
+        "Duplicate customer accounts",
+        "Mapped to one canonical customer in KPI base",
+        [("accounts", "select count(*) from stg_customers where is_duplicate_account")],
+        "Handled: merged",
+    ),
+    (
+        "D07",
+        "Mixed timestamp formats, local time without offset",
+        "All formats parsed; local offset removed",
+        [
+            ("events", "select count(*) from stg_events where is_ts_shift_corrected"),
+            ("signups", "select count(*) from stg_customers where is_signup_ts_shift_corrected"),
+        ],
+        "Handled: corrected",
+    ),
+    (
+        "D08",
+        "Late-arriving events",
+        "Flagged with an estimated lag",
+        [("events", "select count(*) from stg_events where is_late_arrival")],
+        "Handled: flagged",
+    ),
+    (
+        "D09",
+        "Gap where one device sent nothing",
+        "Reported; there are no rows to repair",
+        [("gap(s)", "select count(*) from gap_report")],
+        "Reported",
+    ),
+    (
+        "D10",
+        "Test accounts with orders",
+        "Excluded from every KPI base",
+        [
+            ("customers", "select count(*) from stg_customers where is_test"),
+            (
+                "orders",
+                "select count(*) from kpi_base_orders_excluded "
+                "where reason_code = 'D10_TEST_ACCOUNT'",
+            ),
+        ],
+        "Handled: excluded",
+    ),
+    (
+        "D11",
+        "Redemptions larger than the balance",
+        "Flagged",
+        [("redemptions", "select count(*) from stg_redemptions where exceeds_balance")],
+        "Handled: flagged",
+    ),
+    (
+        "D12",
+        "Amounts exported as text with thousands separators",
+        "Parsed strictly to numbers",
+        [("orders", "select count(*) from stg_orders where had_thousands_separator")],
+        "Handled: corrected",
+    ),
 ]
 
 
@@ -141,8 +203,10 @@ def load_report_data(db_path: str | Path) -> ReportData:
                  where metric_id = 'repeat_purchase_rate' and grain = 'all_time'"""
         repeat = con.execute(reg + " and dimension = 'all'").fetchone()
         channels = con.execute(
-            reg.replace("dimension_value, value", "dimension_value as signup_channel, "
-                        "value as repeat_purchase_rate")
+            reg.replace(
+                "dimension_value, value",
+                "dimension_value as signup_channel, value as repeat_purchase_rate",
+            )
             + " and dimension = 'signup_channel' order by 1"
         ).df()
         definitions = con.execute("select * from kpi_dictionary").df()

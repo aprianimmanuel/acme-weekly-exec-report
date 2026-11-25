@@ -15,7 +15,7 @@ from .data import ReportData  # noqa: E402
 
 CHART_NAMES = [
     "net_revenue_weekly",
-    "orders_and_aov_weekly",
+    "average_order_value_weekly",
     "active_customers_30d",
     "retention_by_cohort",
     "repeat_purchase_by_channel",
@@ -24,7 +24,7 @@ CHART_NAMES = [
 
 CHART_TITLES = {
     "net_revenue_weekly": "Net revenue by week",
-    "orders_and_aov_weekly": "Average order value by week",
+    "average_order_value_weekly": "Average order value by week",
     "active_customers_30d": "Active customers, rolling 30 days",
     "retention_by_cohort": "Retention by signup cohort",
     "repeat_purchase_by_channel": "Repeat purchase rate by signup channel",
@@ -73,8 +73,8 @@ def render_charts(d: ReportData, out_dir: str | Path) -> list[Path]:
     ax.plot(x, w["average_order_value"], color=ORANGE, marker="o", markersize=3)
     ax.set_ylabel("Average order value")
     ax.set_ylim(bottom=0)
-    _style(ax, CHART_TITLES["orders_and_aov_weekly"])
-    _save(fig, paths["orders_and_aov_weekly"])
+    _style(ax, CHART_TITLES["average_order_value_weekly"])
+    _save(fig, paths["average_order_value_weekly"])
 
     fig, ax = _fig()
     dd = d.daily.dropna(subset=["active_customers_30d"])
@@ -90,8 +90,11 @@ def render_charts(d: ReportData, out_dir: str | Path) -> list[Path]:
     pos = range(len(r))
     bw = 0.27
     for k, (col, color, lab) in enumerate(
-        [("retention_30d", BLUE, "Days 0-30"), ("retention_60d", ORANGE, "Days 31-60"),
-         ("retention_90d", TEAL, "Days 61-90")]
+        [
+            ("retention_30d", BLUE, "Days 0-30"),
+            ("retention_60d", ORANGE, "Days 31-60"),
+            ("retention_90d", TEAL, "Days 61-90"),
+        ]
     ):
         ax.bar([p + (k - 1) * bw for p in pos], r[col].fillna(0), width=bw, color=color, label=lab)
     ax.set_xticks(list(pos), labels, rotation=0, fontsize=8)
@@ -104,8 +107,15 @@ def render_charts(d: ReportData, out_dir: str | Path) -> list[Path]:
     c = d.repeat_by_channel
     ax.bar(c["signup_channel"], c["repeat_purchase_rate"], color=BLUE)
     ax.axhline(d.repeat_overall, color=ORANGE, linestyle="--", linewidth=1.2)
-    ax.text(len(c) - 0.5, d.repeat_overall, f" all: {d.repeat_overall:.1%}", color=ORANGE,
-            fontsize=8, va="bottom", ha="right")
+    ax.text(
+        len(c) - 0.5,
+        d.repeat_overall,
+        f" all: {d.repeat_overall:.1%}",
+        color=ORANGE,
+        fontsize=8,
+        va="bottom",
+        ha="right",
+    )
     ax.set_ylim(0, 1)
     ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
     _style(ax, CHART_TITLES["repeat_purchase_by_channel"])

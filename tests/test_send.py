@@ -54,11 +54,19 @@ def test_real_send_uses_smtp_when_opted_in(msg, tmp_path, monkeypatch):
             calls["sent"] = m["To"]
 
     monkeypatch.setattr(send.smtplib, "SMTP", FakeSMTP)
-    env = {"ACME_REPORT_SEND": "1", "ACME_SMTP_HOST": "smtp.example.test",
-           "ACME_SMTP_USER": "u", "ACME_SMTP_PASSWORD": "p"}
+    env = {
+        "ACME_REPORT_SEND": "1",
+        "ACME_SMTP_HOST": "smtp.example.test",
+        "ACME_SMTP_USER": "u",
+        "ACME_SMTP_PASSWORD": "p",
+    }
     deliver(msg, out_dir=tmp_path, dry_run=False, env=env)
-    assert calls == {"host": ("smtp.example.test", 587), "tls": True, "login": "u",
-                     "sent": "b@example.test"}
+    assert calls == {
+        "host": ("smtp.example.test", 587),
+        "tls": True,
+        "login": "u",
+        "sent": "b@example.test",
+    }
 
 
 def test_cli_defaults_to_dry_run(fixture_db, tmp_path, capsys):

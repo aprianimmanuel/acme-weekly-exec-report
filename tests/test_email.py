@@ -33,8 +33,9 @@ def test_no_scripts_in_email_body(report_data, tmp_path):
 def test_attachments_and_headers(report_data, tmp_path):
     msg = _msg(report_data, tmp_path)
     names = sorted(p.get_filename() for p in msg.iter_attachments())
-    assert names == ["acme-weekly-report.xlsx", "acme-weekly-report-interactive.html"][::-1] or \
-        names == sorted(["acme-weekly-report.xlsx", "acme-weekly-report-interactive.html"])
+    assert names == ["acme-weekly-report.xlsx", "acme-weekly-report-interactive.html"][
+        ::-1
+    ] or names == sorted(["acme-weekly-report.xlsx", "acme-weekly-report-interactive.html"])
     assert msg["To"] == "exec@example.test"
     assert "synthetic" in msg["Subject"].lower()
     assert msg.get_body(preferencelist=("plain",)) is not None
