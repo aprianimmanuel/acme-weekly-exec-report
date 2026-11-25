@@ -15,5 +15,5 @@ def test_plotly_html_is_self_contained(report_data, tmp_path):
     p = write_interactive_html(report_data, tmp_path / "i.html")
     html = p.read_text()
     assert "Plotly.newPlot" in html
-    assert "cdn.plot.ly" not in html  # offline viewing
+    assert "<script src=" not in html  # no external script: works offline
     assert "synthetic" in html.lower()
