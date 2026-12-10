@@ -2,7 +2,7 @@
 
 A weekly executive KPI report that builds itself: **read the KPI layer, write a multi-sheet Excel workbook, six chart images and an interactive Plotly page, and assemble the email, with a dry-run by default.**
 
-> **All data is synthetic.** It comes from the sibling repos `acme-rewards-data` (generator) and `acme-kpi-layer` (dbt + DuckDB). No real company, customer, partner or programme is described, and every number below is a result on that synthetic dataset (history 2026-04-27 to 2026-11-01). The report's before/after preparation time is `[FILL: your own estimate, labelled as an estimate]`.
+> **All data is synthetic.** It comes from the sibling repos `acme-rewards-data` (generator) and `acme-kpi-layer` (dbt + DuckDB). No real company, customer, partner or programme is described, and every number below is a result on that synthetic dataset (history 2026-04-27 to 2026-11-01).
 
 ## The problem
 
@@ -91,4 +91,4 @@ Python 3.12 with `uv`, DuckDB, pandas, openpyxl, matplotlib, Plotly, `smtplib`, 
 
 ## Licence
 
-MIT. The copyright holder is a placeholder until the author fills it in before the repo goes public.
+MIT. Copyright (c) 2026 Aprian Immanuel.
